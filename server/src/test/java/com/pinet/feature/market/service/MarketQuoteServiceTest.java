@@ -49,7 +49,7 @@ class MarketQuoteServiceTest {
     private static class StubQuoteProvider implements QuoteProvider {
         @Override
         public StockQuote getQuote(String symbol) {
-            return new StockQuote(symbol, 84_200, 1_200, 1.45, 10_000_000, source(), Instant.now());
+            return new StockQuote(symbol, 84_200, 1_200, 1.45, 10_000_000, source(), Instant.now(), "REGULAR", "OPEN", 84_200L, null);
         }
 
         @Override

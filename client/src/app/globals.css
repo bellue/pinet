@@ -49,38 +49,46 @@
 }
 
 :root {
+  --pinet-page: #eef5fb;
+  --pinet-surface: #ffffff;
+  --pinet-border: #cbd9e6;
+  --pinet-brand: #2878e5;
+  --pinet-brand-strong: #1359a7;
+  --pinet-brand-soft: #dbeeff;
+  --pinet-brand-hover: #edf6ff;
+  --pinet-ink: #172b4d;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: oklch(0.625 0.19 255.6);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.965 0.018 249.7);
+  --secondary-foreground: oklch(0.43 0.16 255.6);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent: oklch(0.965 0.018 249.7);
+  --accent-foreground: oklch(0.43 0.16 255.6);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.89 0.025 249.7);
+  --input: oklch(0.89 0.025 249.7);
+  --ring: oklch(0.625 0.19 255.6);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.5rem;
+  --radius: 0.7rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-primary: oklch(0.625 0.19 255.6);
+  --sidebar-primary-foreground: oklch(0.43 0.16 255.6);
+  --sidebar-accent: oklch(0.965 0.018 249.7);
+  --sidebar-accent-foreground: oklch(0.43 0.16 255.6);
+  --sidebar-border: oklch(0.91 0.02 249.7);
+  --sidebar-ring: oklch(0.625 0.19 255.6);
 }
 
 .dark {
@@ -131,13 +139,54 @@
 }
 
 ::selection {
-  background: rgba(5, 150, 105, 0.18);
+  background: rgba(49, 130, 246, 0.2);
 }
 
 button,
 a,
 input {
   -webkit-tap-highlight-color: transparent;
+}
+
+.interactive-surface {
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.interactive-surface:hover {
+  transform: translateY(-1px);
+  border-color: #bfdbfe;
+  box-shadow: 0 10px 24px rgba(49, 130, 246, 0.11);
+}
+
+.interactive-surface:active {
+  transform: translateY(1px) scale(0.995);
+  box-shadow: inset 0 2px 5px rgba(24, 24, 27, 0.12);
+}
+
+.interactive-link {
+  transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.interactive-link:hover {
+  background: rgba(24, 24, 27, 0.06);
+  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.08);
+}
+
+.interactive-link:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 3px rgba(24, 24, 27, 0.15);
+}
+
+.interactive-surface:focus-visible,
+.interactive-link:focus-visible {
+  outline: 2px solid var(--pinet-brand);
+  outline-offset: 2px;
+}
+
+.pinet-shell main section.border-zinc-200,
+.pinet-shell main article.border-zinc-200 {
+  border-color: #d3dfeb;
+  box-shadow: 0 1px 2px rgba(30, 64, 175, 0.04), 0 8px 24px rgba(30, 64, 175, 0.045);
 }
 
 * {
@@ -148,5 +197,57 @@ input {
 @media (max-width: 767px) {
   body {
     min-width: 320px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  header,
+  aside,
+  .report-controls {
+    display: none !important;
+  }
+
+  main {
+    padding-left: 0 !important;
+  }
+
+  main > div {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .weekly-report {
+    color: #18181b !important;
+  }
+
+  .weekly-report section {
+    break-inside: avoid;
+  }
+
+  .weekly-report .report-stock-analysis {
+    break-inside: auto;
+  }
+
+  .weekly-report .report-stock-analysis article,
+  .weekly-report .report-stock-analysis > div {
+    break-inside: avoid;
+  }
+
+  .weekly-report .report-page-break {
+    break-before: page;
+  }
+
+  .weekly-report a {
+    color: inherit !important;
+    text-decoration: none !important;
   }
 }

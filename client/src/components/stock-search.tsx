@@ -12,13 +12,23 @@ export function StockSearch() {
   const [keyword, setKeyword] = useState("");
   const [results, setResults] = useState<StockQuote[]>([]);
   const [focused, setFocused] = useState(false);
+  const [searching, setSearching] = useState(false);
 
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
+      if (!keyword.trim()) {
+        if (active) {
+          setResults([]);
+          setSearching(false);
+        }
+        return;
+      }
+      if (active) setSearching(true);
       searchStocks(keyword)
         .then((next) => active && setResults(next))
-        .catch(() => active && setResults([]));
+        .catch(() => active && setResults([]))
+        .finally(() => active && setSearching(false));
     }, 120);
     return () => {
       active = false;
@@ -47,7 +57,7 @@ export function StockSearch() {
       )}
       {visible && (
         <div className="absolute left-0 right-0 top-12 z-50 overflow-hidden rounded-md border border-zinc-200 bg-white shadow-xl">
-          {results.length ? results.map((stock) => (
+          {searching ? <p className="px-4 py-5 text-center text-sm text-zinc-500">상장종목을 검색하는 중입니다.</p> : results.length ? results.map((stock) => (
             <Link key={stock.symbol} href={`/stocks/${stock.symbol}`} className="flex items-center justify-between border-b border-zinc-100 px-4 py-3 last:border-0 hover:bg-zinc-50">
               <span>
                 <strong className="block text-sm font-semibold text-zinc-900">{stock.name}</strong>

@@ -19,7 +19,7 @@ public class SystemStatusController {
     @GetMapping("/status")
     public SystemStatus status() {
         String source = marketQuoteService.source();
-        return new SystemStatus("KIS".equals(source) ? "LIVE" : "DEMO", source, 2_000, Instant.now());
+        return new SystemStatus("DEMO".equals(source) ? "DEMO" : "LIVE", source, 2_000, Instant.now());
     }
 
     public record SystemStatus(String mode, String marketDataSource, int pollingIntervalMs, Instant serverTime) {

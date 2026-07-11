@@ -6,11 +6,13 @@ import com.pinet.config.KisProperties;
 import com.pinet.feature.market.domain.StockQuote;
 import java.time.Instant;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 @Component
+@Primary
 @ConditionalOnProperty(name = "pinet.kis.enabled", havingValue = "true")
 public class KisQuoteProvider implements QuoteProvider {
 
@@ -55,7 +57,11 @@ public class KisQuoteProvider implements QuoteProvider {
                     parseDouble(output.changeRate()),
                     parseLong(output.volume()),
                     source(),
-                    Instant.now()
+                    Instant.now(),
+                    "REGULAR",
+                    null,
+                    parseLong(output.currentPrice()),
+                    null
             );
         } catch (RestClientException exception) {
             throw new ExternalApiException("KIS 현재가 요청에 실패했습니다.", exception);

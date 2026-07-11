@@ -30,7 +30,7 @@ public class MarketQuoteService {
         if (normalized.size() > MAX_BATCH_SIZE) {
             throw new IllegalArgumentException("한 번에 최대 20개 종목을 조회할 수 있습니다.");
         }
-        return normalized.stream().map(quoteProvider::getQuote).toList();
+        return quoteProvider.getQuotes(normalized);
     }
 
     public String source() {

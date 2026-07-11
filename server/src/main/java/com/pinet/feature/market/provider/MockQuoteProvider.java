@@ -3,11 +3,9 @@ package com.pinet.feature.market.provider;
 import com.pinet.feature.market.domain.StockQuote;
 import java.time.Instant;
 import java.util.Map;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(name = "pinet.kis.enabled", havingValue = "false", matchIfMissing = true)
 public class MockQuoteProvider implements QuoteProvider {
 
     private static final Map<String, Long> BASE_PRICES = Map.of(
@@ -28,7 +26,7 @@ public class MockQuoteProvider implements QuoteProvider {
         long change = price - previousClose;
         double changeRate = previousClose == 0 ? 0 : change * 100.0 / previousClose;
         long volume = 8_000_000L + Math.abs((System.currentTimeMillis() / 1_000 + symbol.hashCode()) % 9_000_000L);
-        return new StockQuote(symbol, price, change, changeRate, volume, source(), Instant.now());
+        return new StockQuote(symbol, price, change, changeRate, volume, source(), Instant.now(), "REGULAR", null, price, null);
     }
 
     @Override
