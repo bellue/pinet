@@ -3,13 +3,18 @@ export type SignalTone = "positive" | "neutral" | "caution";
 export interface StockQuote {
   symbol: string;
   name: string;
-  market: "KOSPI" | "KOSDAQ";
+  market: string;
   price: number;
   change: number;
   changeRate: number;
   volume: number;
   marketCap: string;
+  marketCapValue?: number;
   sparkline: number[];
+  priceSource?: string;
+  priceUpdatedAt?: string;
+  source?: string;
+  securityType?: string;
 }
 
 export interface BrokerReport {
@@ -17,11 +22,21 @@ export interface BrokerReport {
   symbol: string;
   stockName: string;
   broker: string;
-  analyst: string;
+  analyst?: string;
   title: string;
-  opinion: "매수" | "중립" | "주의";
-  targetPrice: number;
-  previousTargetPrice: number;
+  opinion?: string;
+  targetPrice?: number;
+  previousTargetPrice?: number;
+  publishedAt: string;
+  summary: string[];
+  sourceUrl: string;
+}
+
+export interface MarketReport {
+  id: string;
+  market: "KOSPI" | "KOSDAQ" | "KOSPI·KOSDAQ";
+  broker: string;
+  title: string;
   publishedAt: string;
   summary: string[];
   sourceUrl: string;
@@ -34,18 +49,38 @@ export interface MarketNews {
   title: string;
   source: string;
   publishedAt: string;
-  sentiment: SignalTone;
   summary: string;
+  sourceUrl: string;
 }
 
 export interface MarketEvent {
   id: string;
-  symbol: string;
+  symbol?: string | null;
   stockName: string;
-  type: "실적" | "배당" | "공시" | "목표가";
+  market: string;
+  eventType: "IR" | "EARNINGS" | "DIVIDEND" | "SHAREHOLDER_MEETING" | "CORPORATE_ACTION" | "CLINICAL" | "LISTING";
   title: string;
+  location?: string | null;
   date: string;
-  time?: string;
+  time?: string | null;
+  source: string;
+  sourceUrl: string;
+}
+
+export interface MacroEvent {
+  id: string;
+  country: "한국" | "미국";
+  importance: 3 | 5;
+  title: string;
+  originalTitle: string;
+  date: string;
+  time: string;
+  actual?: string | null;
+  forecast?: string | null;
+  previous?: string | null;
+  investmentPoint: string;
+  source: string;
+  sourceUrl: string;
 }
 
 export interface SignalFactor {
@@ -55,30 +90,26 @@ export interface SignalFactor {
   detail: string;
 }
 
-export interface AiSignal {
+export interface TechnicalSignal {
   symbol: string;
   score: number;
-  confidence: number;
   tone: SignalTone;
-  label: "긍정적" | "중립" | "주의";
+  label: "긍정" | "중립" | "주의";
   updatedAt: string;
   factors: SignalFactor[];
+  methodology: string;
 }
 
 export interface Consensus {
   symbol: string;
-  buy: number;
-  hold: number;
-  caution: number;
-  averageTarget: number;
-  highTarget: number;
-  lowTarget: number;
-  coverage: number;
-  dispersion: number;
+  asOf?: string | null;
+  recommendationMean?: number | null;
+  targetPriceMean?: number | null;
+  source: string;
 }
 
 export interface CandlePoint {
-  time: string;
+  time: string | number;
   open: number;
   high: number;
   low: number;
@@ -90,7 +121,6 @@ export interface DashboardData {
   quotes: StockQuote[];
   reports: BrokerReport[];
   news: MarketNews[];
-  events: MarketEvent[];
 }
 
 export interface LiveStockQuote {
@@ -101,6 +131,10 @@ export interface LiveStockQuote {
   volume: number;
   source: "KIS" | "DEMO" | string;
   updatedAt: string;
+  session?: string;
+  marketStatus?: string;
+  krxPrice?: number;
+  nxtPrice?: number;
 }
 
 export interface SystemStatus {
@@ -109,3 +143,5 @@ export interface SystemStatus {
   pollingIntervalMs: number;
   serverTime: string;
 }
+
+export type CandleTimeframe = "minute1" | "minute5" | "minute15" | "minute30" | "hour1" | "day" | "week" | "month";

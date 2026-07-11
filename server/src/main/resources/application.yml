@@ -1,6 +1,8 @@
 spring:
   application:
     name: pinet-server
+  config:
+    import: optional:file:.env[.properties]
 
 server:
   port: ${SERVER_PORT:8080}
@@ -17,5 +19,21 @@ pinet:
     app-key: ${KIS_APP_KEY:}
     app-secret: ${KIS_APP_SECRET:}
     base-url: ${KIS_BASE_URL:https://openapi.koreainvestment.com:9443}
+  naver-finance:
+    base-url: ${NAVER_FINANCE_BASE_URL:https://polling.finance.naver.com}
+    api-base-url: ${NAVER_FINANCE_API_BASE_URL:https://m.stock.naver.com}
+    chart-base-url: ${NAVER_FINANCE_CHART_BASE_URL:https://api.stock.naver.com}
+    research-base-url: ${NAVER_FINANCE_RESEARCH_BASE_URL:https://finance.naver.com}
+  krx-kind:
+    base-url: ${KRX_KIND_BASE_URL:https://kind.krx.co.kr}
+  open-dart:
+    base-url: ${OPEN_DART_BASE_URL:https://opendart.fss.or.kr}
+    api-key: ${OPEN_DART_API_KEY:}
+  sonmul:
+    base-url: ${SONMUL_BASE_URL:https://sonmul.co.kr}
+  nasdaq:
+    base-url: ${NASDAQ_BASE_URL:https://api.nasdaq.com}
+  trading-view:
+    economic-calendar-base-url: ${TRADING_VIEW_ECONOMIC_CALENDAR_BASE_URL:https://economic-calendar.tradingview.com}
   cors:
     allowed-origins: ${PINET_CORS_ORIGINS:http://localhost:3000}

@@ -9,6 +9,10 @@ public record StockQuote(
         double changeRate,
         long volume,
         String source,
-        Instant updatedAt
+        Instant updatedAt,
+        String session,
+        String marketStatus,
+        Long krxPrice,
+        Long nxtPrice
 ) {
 }
