@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import {
   CandlestickSeries,
   ColorType,
@@ -16,10 +17,12 @@ import type { CandlePoint } from "@/types/market";
 
 export function PriceChart({ data }: { data: CandlePoint[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const chart = createChart(containerRef.current, {
+    const container = containerRef.current;
+    const chart = createChart(container, {
       autoSize: true,
       height: 430,
       layout: { background: { type: ColorType.Solid, color: "#ffffff" }, textColor: "#71717a", fontFamily: "var(--font-geist-sans)" },
@@ -30,9 +33,9 @@ export function PriceChart({ data }: { data: CandlePoint[] }) {
     });
 
     const candles = chart.addSeries(CandlestickSeries, {
-      upColor: "#059669", downColor: "#e11d48", wickUpColor: "#059669", wickDownColor: "#e11d48", borderVisible: false,
+      upColor: "#059669", downColor: "#e11d48", wickUpColor: "#059669", wickDownColor: "#e11d48", borderVisible: false, priceLineVisible: false, lastValueVisible: true,
     });
-    const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "volume" });
+    const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "volume", priceLineVisible: false, lastValueVisible: false });
     chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 
     candles.setData(data.map((item) => ({ time: item.time as Time, open: item.open, high: item.high, low: item.low, close: item.close })) as CandlestickData[]);
@@ -40,18 +43,40 @@ export function PriceChart({ data }: { data: CandlePoint[] }) {
 
     const markerIndexes = [Math.max(5, data.length - 52), Math.max(10, data.length - 24), Math.max(15, data.length - 8)];
     const labels = ["실적", "목표가↑", "공시"];
+    const markerIds = ["event:earnings", "event:target-price", "event:disclosure"];
     const markers: SeriesMarker<Time>[] = markerIndexes.map((index, markerIndex) => ({
       time: data[index].time as Time,
       position: markerIndex === 1 ? "aboveBar" : "belowBar",
       color: markerIndex === 1 ? "#2563eb" : "#d97706",
       shape: markerIndex === 1 ? "arrowDown" : "circle",
       text: labels[markerIndex],
+      id: markerIds[markerIndex],
     }));
     createSeriesMarkers(candles, markers);
     chart.timeScale().fitContent();
 
-    return () => chart.remove();
-  }, [data]);
+    const routeByMarker: Record<string, string> = {
+      "event:earnings": "/news",
+      "event:target-price": "/reports",
+      "event:disclosure": "/news",
+    };
+    const getMarkerRoute = (objectId: unknown) => typeof objectId === "string" ? routeByMarker[objectId] : undefined;
+    const handleClick = (event: { hoveredInfo?: { objectId?: unknown } }) => {
+      const route = getMarkerRoute(event.hoveredInfo?.objectId);
+      if (route) router.push(route);
+    };
+    const handleHover = (event: { hoveredInfo?: { objectId?: unknown } }) => {
+      container.style.cursor = getMarkerRoute(event.hoveredInfo?.objectId) ? "pointer" : "crosshair";
+    };
+    chart.subscribeClick(handleClick);
+    chart.subscribeCrosshairMove(handleHover);
+
+    return () => {
+      chart.unsubscribeClick(handleClick);
+      chart.unsubscribeCrosshairMove(handleHover);
+      chart.remove();
+    };
+  }, [data, router]);
 
   return <div ref={containerRef} className="h-[430px] w-full" aria-label="주가 캔들 및 거래량 차트" />;
 }
