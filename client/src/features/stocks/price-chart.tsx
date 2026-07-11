@@ -10,13 +10,16 @@ import {
   HistogramSeries,
   type CandlestickData,
   type HistogramData,
+  type ISeriesApi,
   type SeriesMarker,
   type Time,
 } from "lightweight-charts";
 import type { CandlePoint } from "@/types/market";
 
-export function PriceChart({ data }: { data: CandlePoint[] }) {
+export function PriceChart({ data, currentPrice }: { data: CandlePoint[]; currentPrice: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const lastCandleRef = useRef<CandlePoint | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -35,6 +38,8 @@ export function PriceChart({ data }: { data: CandlePoint[] }) {
     const candles = chart.addSeries(CandlestickSeries, {
       upColor: "#059669", downColor: "#e11d48", wickUpColor: "#059669", wickDownColor: "#e11d48", borderVisible: false, priceLineVisible: false, lastValueVisible: true,
     });
+    candleSeriesRef.current = candles;
+    lastCandleRef.current = data.at(-1) ?? null;
     const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "volume", priceLineVisible: false, lastValueVisible: false });
     chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 
@@ -74,9 +79,24 @@ export function PriceChart({ data }: { data: CandlePoint[] }) {
     return () => {
       chart.unsubscribeClick(handleClick);
       chart.unsubscribeCrosshairMove(handleHover);
+      candleSeriesRef.current = null;
+      lastCandleRef.current = null;
       chart.remove();
     };
   }, [data, router]);
+
+  useEffect(() => {
+    const series = candleSeriesRef.current;
+    const lastCandle = lastCandleRef.current;
+    if (!series || !lastCandle || currentPrice <= 0) return;
+    series.update({
+      time: lastCandle.time as Time,
+      open: lastCandle.open,
+      high: Math.max(lastCandle.high, currentPrice),
+      low: Math.min(lastCandle.low, currentPrice),
+      close: currentPrice,
+    });
+  }, [currentPrice]);
 
   return <div ref={containerRef} className="h-[430px] w-full" aria-label="주가 캔들 및 거래량 차트" />;
 }

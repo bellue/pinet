@@ -92,3 +92,20 @@ export interface DashboardData {
   news: MarketNews[];
   events: MarketEvent[];
 }
+
+export interface LiveStockQuote {
+  symbol: string;
+  price: number;
+  change: number;
+  changeRate: number;
+  volume: number;
+  source: "KIS" | "DEMO" | string;
+  updatedAt: string;
+}
+
+export interface SystemStatus {
+  mode: "LIVE" | "DEMO";
+  marketDataSource: string;
+  pollingIntervalMs: number;
+  serverTime: string;
+}

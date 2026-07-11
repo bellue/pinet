@@ -11,6 +11,9 @@ import { PageHeading, SectionHeading } from "@/components/page-heading";
 import { getDashboard } from "@/lib/api/market";
 import { changeClass, formatPrice, formatVolume } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useLiveQuotes } from "@/hooks/use-live-quotes";
+
+const WATCHLIST_SYMBOLS = ["005930", "000660", "035420", "005380", "247540"];
 
 const reportTone = {
   매수: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -24,6 +27,7 @@ function DashboardSkeleton() {
 
 export function DashboardView() {
   const query = useQuery({ queryKey: ["dashboard"], queryFn: getDashboard });
+  const live = useLiveQuotes(WATCHLIST_SYMBOLS);
 
   if (query.isLoading) return <DashboardSkeleton />;
   if (query.isError || !query.data) {
@@ -34,12 +38,16 @@ export function DashboardView() {
     );
   }
 
-  const { quotes, reports, news, events } = query.data;
+  const { quotes: staticQuotes, reports, news, events } = query.data;
+  const liveBySymbol = new Map(live.quotes.map((quote) => [quote.symbol, quote]));
+  const quotes = staticQuotes.map((quote) => ({ ...quote, ...liveBySymbol.get(quote.symbol) }));
   const risingReports = reports.filter((report) => report.targetPrice > report.previousTargetPrice).length;
+  const updateTime = live.updatedAt?.toLocaleTimeString("ko-KR", { hour12: false }) ?? "연결 중";
+  const liveMode = live.status?.mode === "LIVE";
 
   return (
     <>
-      <PageHeading title="시장 대시보드" description="관심 종목과 리포트 변화를 빠르게 확인하세요." action={<div className="flex items-center gap-2 text-xs text-zinc-500"><span className="size-2 rounded-full bg-emerald-500" /> 실시간 연결됨 · 15:32:18</div>} />
+      <PageHeading title="시장 대시보드" description="관심 종목과 리포트 변화를 빠르게 확인하세요." action={<div className="flex items-center gap-2 text-xs text-zinc-500"><span className={cn("size-2 rounded-full", live.isConnected ? "bg-emerald-500" : "bg-rose-500")} /> {liveMode ? "KIS 실시간" : "데모 시세"} · {updateTime}</div>} />
 
       <section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
