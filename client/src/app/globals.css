@@ -203,15 +203,16 @@ input {
 @media print {
   @page {
     size: A4;
-    margin: 12mm;
+    margin: 9mm;
   }
 
-  body {
+  body,
+  .pinet-shell {
     background: white !important;
   }
 
-  header,
-  aside,
+  .pinet-shell > header,
+  .pinet-shell > aside,
   .report-controls {
     display: none !important;
   }
@@ -227,8 +228,16 @@ input {
 
   .weekly-report {
     color: #18181b !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+  }
+
+  .weekly-report,
+  .weekly-report * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .weekly-report .report-cover-header {
+    display: block !important;
   }
 
   .weekly-report section {
@@ -238,7 +247,8 @@ input {
   .weekly-report .report-visual,
   .weekly-report .report-subsection > article,
   .weekly-report .report-subsection > div {
-    break-inside: avoid;
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
   }
 
   .weekly-report .report-stock-dossier {
@@ -247,6 +257,61 @@ input {
 
   .weekly-report .report-page-break {
     break-before: page;
+    page-break-before: always;
+  }
+
+  .weekly-report .report-print-cover-grid,
+  .weekly-report .report-print-opinion-grid,
+  .weekly-report .report-print-broker-grid,
+  .weekly-report .report-print-risk-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .weekly-report .report-print-cover-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
+  }
+
+  .weekly-report .report-print-stock-main {
+    display: block !important;
+  }
+
+  .weekly-report .report-print-stock-main > * + * {
+    margin-top: 5mm !important;
+  }
+
+  .weekly-report .report-print-opinion-grid,
+  .weekly-report .report-print-broker-grid,
+  .weekly-report .report-print-evidence-grid,
+  .weekly-report .report-print-risk-grid {
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
+  }
+
+  .weekly-report .report-print-evidence-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) !important;
+    align-items: start !important;
+  }
+
+  .weekly-report .report-timeline-item,
+  .weekly-report .report-footer {
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
+  }
+
+  .weekly-report .report-macro-timeline {
+    overflow: visible !important;
+  }
+
+  .weekly-report .report-timeline-item {
+    display: grid !important;
+    grid-template-columns: 18mm 18mm minmax(0, 0.8fr) minmax(0, 1.4fr) !important;
+  }
+
+  .weekly-report .report-section-title {
+    break-after: avoid-page !important;
+    page-break-after: avoid !important;
   }
 
   .weekly-report a {

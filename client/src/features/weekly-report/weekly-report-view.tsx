@@ -62,7 +62,7 @@ export function WeeklyReportView() {
   const nextMonthDate = useMemo(() => new Date(currentYear, currentMonth, 1), [currentMonth, currentYear]);
   const candleFrom = useMemo(() => {
     const date = new Date(now);
-    date.setFullYear(date.getFullYear() - 1);
+    date.setMonth(date.getMonth() - 3);
     return toDateString(date);
   }, [now]);
   const companyEventRequests = useMemo(() => selectedStocks.flatMap((stock) => [
@@ -221,7 +221,7 @@ function WeeklyReportDocument({
 
   return (
     <article className="weekly-report rounded-xl border border-slate-200 bg-white p-7 shadow-sm print:border-0 print:p-0 print:shadow-none">
-      <header className="report-cover-header border-b-[3px] border-slate-900 pb-6">
+      <header className="report-cover-header border-b-[3px] border-slate-300 pb-6">
         <div className="h-1.5 w-24 rounded-full bg-blue-600" />
         <div className="mt-5 flex items-start justify-between gap-4">
           <div><p className="text-xs font-black uppercase tracking-[0.2em] text-blue-700">Pinet Weekly Research</p><h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950">주간 기업 리서치</h1><p className="mt-3 text-sm text-slate-500">{week} · {stocks.map((stock) => stock.name).join(" · ")}</p></div>
@@ -229,7 +229,7 @@ function WeeklyReportDocument({
         </div>
       </header>
 
-      <section className="mt-6 grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)]">
+      <section className="report-print-cover-grid mt-6 grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)]">
         <ComparativeUpsideChart rows={comparisonRows} />
         <div className="report-visual rounded-xl border border-slate-200 bg-slate-950 p-5 text-white">
           <div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-black">기업별 핵심 판단</h2><p className="mt-1 text-[10px] text-slate-400">리포트 제목이 아닌 핵심 전제를 읽습니다.</p></div><span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px]">{stocks.length}개 기업</span></div>
@@ -273,7 +273,7 @@ function WeeklyReportDocument({
         <MacroTimeline events={upcomingEvents} />
       </section>
 
-      <footer className="mt-8 border-t border-slate-200 pt-4 text-[9px] leading-5 text-slate-500">
+      <footer className="report-footer mt-8 border-t border-slate-200 pt-4 text-[9px] leading-5 text-slate-500">
         <p>본 보고서는 네이버 증권 시세·뉴스·리포트, KRX KIND, OpenDART, TradingView 경제 캘린더 등 연결된 원천을 재구성한 참고 자료입니다. 제공되지 않은 재무 수치나 전망치는 임의로 생성하지 않습니다.</p>
         <p>투자 판단을 대신하거나 특정 종목의 매수·매도를 권유하지 않습니다. 생성 시각: {generatedAt.toLocaleString("ko-KR", { hour12: false, timeZone: "Asia/Seoul" })}</p>
       </footer>
@@ -306,9 +306,18 @@ function StockDossier({
   const reportSynthesis = buildReportSynthesis(featuredReports, stock.name);
   const newsBriefs = buildNewsBriefs(news, stock.name, 3);
   const risks = buildRiskPoints(stock, featuredReports, signal, target);
-  const thesisPoints = reportSynthesis.points.length
+  const baseThesisPoints = reportSynthesis.points.length
     ? reportSynthesis.points.slice(0, 4)
     : signal?.factors.slice(0, 3).map((factor) => `${factor.label}: ${factor.detail}`) ?? ["연결된 최신 증권사 리포트의 상세 논지를 추가로 확인해 주세요."];
+  const technicalLevelPoint = signal?.support && signal.resistance
+    ? `기술 가격 구간은 ${signal.support.basis} 기준 지지 ${formatPrice(signal.support.price)}원, ${signal.resistance.basis} 기준 저항 ${formatPrice(signal.resistance.price)}원입니다. 지지 이탈 또는 거래량을 동반한 저항 돌파 여부를 확인해 주세요.`
+    : undefined;
+  const thesisPoints = technicalLevelPoint
+    ? [...baseThesisPoints.slice(0, 3), technicalLevelPoint]
+    : baseThesisPoints.slice(0, 4);
+  const technicalCaption = signal?.support && signal.resistance
+    ? `지지 ${formatPrice(signal.support.price)}원 · 저항 ${formatPrice(signal.resistance.price)}원`
+    : signal ? `${signal.score}점 · ${signal.updatedAt.slice(0, 10)}` : "신호 데이터 없음";
 
   return (
     <section className="report-stock-dossier report-page-break pt-1">
@@ -319,35 +328,35 @@ function StockDossier({
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <ReportMetric label="평균 목표가" value={target ? `${formatPrice(target)}원` : "미제공"} caption={upside === undefined ? "연결된 컨센서스 없음" : `현재가 대비 ${upside > 0 ? "+" : ""}${upside.toFixed(1)}%`} />
-        <ReportMetric label="기술 신호" value={signal ? signal.label : "미제공"} caption={signal ? `${signal.score}점 · ${signal.updatedAt.slice(0, 10)}` : "신호 데이터 없음"} tone={signal?.tone} />
+        <ReportMetric label="기술 신호" value={signal ? signal.label : "미제공"} caption={technicalCaption} tone={signal?.tone} />
         <ReportMetric label="핵심 관찰축" value={reportSynthesis.themes[0] ?? "실적 전제"} caption={reportSynthesis.themes.slice(1, 3).join(" · ") || "리포트 근거를 확인해 주세요."} />
       </div>
 
-      <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1.65fr)_minmax(230px,.85fr)]">
+      <div className="report-print-stock-main mt-5 grid gap-5 md:grid-cols-[minmax(0,1.65fr)_minmax(230px,.85fr)]">
         <PriceTargetChart stock={stock} candles={candles} reports={reports} consensus={consensus} />
         <section className="report-visual rounded-xl border border-slate-200 bg-amber-50/60 p-5">
           <p className="text-[10px] font-black uppercase tracking-[0.14em] text-amber-700">Investment Thesis</p>
           <h3 className="mt-2 text-lg font-black text-slate-950">핵심 투자 논점</h3>
           {reportSynthesis.themes.length ? <div className="mt-3 flex flex-wrap gap-1.5">{reportSynthesis.themes.slice(0, 4).map((theme) => <span key={theme} className="rounded-full border border-amber-200 bg-white px-2 py-1 text-[9px] font-bold text-amber-800">{theme}</span>)}</div> : null}
           <ol className="mt-4 space-y-3">
-            {thesisPoints.map((point, pointIndex) => <li key={point} className="flex gap-3 text-[11px] leading-5 text-slate-700"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-amber-200 text-[9px] font-black text-amber-900">{pointIndex + 1}</span><span>{point}</span></li>)}
+            {thesisPoints.map((point, pointIndex) => <li key={point} className="flex gap-2.5 text-[11px] leading-5 text-slate-700"><span className="shrink-0 font-black text-amber-800">{pointIndex + 1}.</span><span>{point}</span></li>)}
           </ol>
         </section>
       </div>
 
-      <div className="mt-5 grid gap-5 md:grid-cols-2">
+      <div className="report-print-opinion-grid mt-5 grid gap-5 md:grid-cols-2">
         <OpinionDonut reports={reports} />
         <SignalMap signal={signal} />
       </div>
 
       <section className="report-subsection mt-7">
         <SectionTitle eyebrow="Broker Research" title="주요 증권사 리포트 2선" description={reportSynthesis.lead} compact />
-        {featuredReports.length ? <div className="mt-4 grid gap-4 md:grid-cols-2">{featuredReports.map((report) => <BrokerReportCard key={`${report.broker}-${report.id}`} report={report} />)}</div> : <EmptyState>최근 15일 내 요약 가능한 증권사 리포트가 없습니다.</EmptyState>}
+        {featuredReports.length ? <div className="report-print-broker-grid mt-4 grid gap-4 md:grid-cols-2">{featuredReports.map((report) => <BrokerReportCard key={`${report.broker}-${report.id}`} report={report} />)}</div> : <EmptyState>최근 15일 내 요약 가능한 증권사 리포트가 없습니다.</EmptyState>}
       </section>
 
       <section className="report-subsection mt-7">
         <SectionTitle eyebrow="Evidence & Catalysts" title="뉴스 근거와 종목 일정" description="최근 이슈가 어떤 가정을 확인하거나 훼손하는지 연결해서 읽습니다." compact />
-        <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]">
+        <div className="report-print-evidence-grid mt-4 grid gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]">
           <NewsEvidence briefs={newsBriefs} />
           <CompanyEventTimeline events={events} />
         </div>
@@ -355,7 +364,7 @@ function StockDossier({
 
       <section className="report-visual mt-6 rounded-xl border border-rose-200 bg-rose-50/70 p-5">
         <div className="flex items-center gap-2"><ShieldAlert className="size-4 text-rose-700" /><h3 className="text-sm font-black text-slate-900">무효화 조건과 하방 확인점</h3></div>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">{risks.map((risk) => <p key={risk} className="rounded-lg border border-rose-100 bg-white/80 p-3 text-[11px] leading-5 text-slate-700">{risk}</p>)}</div>
+        <div className="report-print-risk-grid mt-3 grid gap-3 md:grid-cols-2">{risks.map((risk) => <p key={risk} className="rounded-lg border border-rose-100 bg-white/80 p-3 text-[11px] leading-5 text-slate-700">{risk}</p>)}</div>
       </section>
     </section>
   );
@@ -422,7 +431,7 @@ function MacroEventStrip({ events }: { events: MacroEvent[] }) {
 
 function MacroTimeline({ events }: { events: MacroEvent[] }) {
   if (!events.length) return <EmptyState>현재 연결된 향후 핵심 일정이 없습니다.</EmptyState>;
-  return <div className="mt-6 overflow-hidden rounded-xl border border-slate-200">{events.map((event, index) => <article key={event.id} className={cn("grid gap-3 px-5 py-4 md:grid-cols-[90px_90px_minmax(180px,.8fr)_minmax(0,1.4fr)]", index > 0 && "border-t border-slate-100")}><div><p className="text-xs font-black text-slate-900">{event.date.slice(5)}</p><p className="mt-1 text-[10px] text-slate-500">{event.time}</p></div><div><span className={cn("rounded-full px-2 py-1 text-[9px] font-black", event.country === "한국" ? "bg-blue-50 text-blue-700" : "bg-violet-50 text-violet-700")}>{event.country}</span><p className="mt-2 text-[9px] text-amber-600">{"★".repeat(event.importance)}</p></div><div><p className="text-xs font-black leading-5 text-slate-900">{event.title}</p>{event.forecast || event.previous ? <p className="mt-1 text-[9px] text-slate-500">예상 {event.forecast ?? "-"} · 이전 {event.previous ?? "-"}</p> : null}</div><p className="text-[11px] leading-5 text-slate-600">{event.investmentPoint}</p></article>)}</div>;
+  return <div className="report-macro-timeline mt-6 overflow-hidden rounded-xl border border-slate-200">{events.map((event, index) => <article key={event.id} className={cn("report-timeline-item grid gap-3 px-5 py-4 md:grid-cols-[90px_90px_minmax(180px,.8fr)_minmax(0,1.4fr)]", index > 0 && "border-t border-slate-100")}><div><p className="text-xs font-black text-slate-900">{event.date.slice(5)}</p><p className="mt-1 text-[10px] text-slate-500">{event.time}</p></div><div><span className={cn("rounded-full px-2 py-1 text-[9px] font-black", event.country === "한국" ? "bg-blue-50 text-blue-700" : "bg-violet-50 text-violet-700")}>{event.country}</span><p className="mt-2 text-[9px] text-amber-600">{"★".repeat(event.importance)}</p></div><div><p className="text-xs font-black leading-5 text-slate-900">{event.title}</p>{event.forecast || event.previous ? <p className="mt-1 text-[9px] text-slate-500">예상 {event.forecast ?? "-"} · 이전 {event.previous ?? "-"}</p> : null}</div><p className="text-[11px] leading-5 text-slate-600">{event.investmentPoint}</p></article>)}</div>;
 }
 
 function ReportMetric({ label, value, caption, tone }: { label: string; value: string; caption: string; tone?: TechnicalSignal["tone"] }) {
@@ -435,7 +444,7 @@ function SignalBadge({ signal, dark = false }: { signal?: TechnicalSignal; dark?
 }
 
 function SectionTitle({ eyebrow, title, description, compact = false }: { eyebrow: string; title: string; description: string; compact?: boolean }) {
-  return <div className={cn("border-b border-slate-200", compact ? "pb-3" : "pb-4")}><p className="text-[9px] font-black uppercase tracking-[0.16em] text-blue-700">{eyebrow}</p><h2 className={cn("mt-1 font-black text-slate-950", compact ? "text-xl" : "text-2xl")}>{title}</h2><p className="mt-1 text-[10px] leading-5 text-slate-500">{description}</p></div>;
+  return <div className={cn("report-section-title border-b border-slate-200", compact ? "pb-3" : "pb-4")}><p className="text-[9px] font-black uppercase tracking-[0.16em] text-blue-700">{eyebrow}</p><h2 className={cn("mt-1 font-black text-slate-950", compact ? "text-xl" : "text-2xl")}>{title}</h2><p className="mt-1 text-[10px] leading-5 text-slate-500">{description}</p></div>;
 }
 
 function EmptyState({ children }: { children: ReactNode }) {
@@ -448,6 +457,8 @@ function buildRiskPoints(stock: StockQuote, reports: BrokerReport[], signal?: Te
   const reportRisk = reports.flatMap((report) => getReportSummaryPoints(report, 4)).find((point) => /부담|우려|부진|하락|둔화|적자|리스크|변동성|제약|하향|과잉/iu.test(point));
   if (reportRisk) points.push(`리포트 전제 · ${reportRisk}`);
   if (target && stock.price > 0 && target <= stock.price) points.push("현재가가 평균 목표가 이상입니다. 기대가 선반영됐는지와 컨센서스 하향 가능성을 함께 확인해 주세요.");
+  if (signal?.support && Math.abs(signal.support.distanceRate) <= 5) points.push(`주요 지지선 ${formatPrice(signal.support.price)}원과 가깝습니다. ${signal.support.basis} 이탈 시 하방 변동성이 커지는지 확인해 주세요.`);
+  if (signal?.resistance && Math.abs(signal.resistance.distanceRate) <= 5) points.push(`주요 저항선 ${formatPrice(signal.resistance.price)}원과 가깝습니다. 거래량을 동반해 ${signal.resistance.basis}을 돌파하는지 확인해 주세요.`);
   if (!points.length) points.push("명시적인 경고 신호는 제한적입니다. 다음 실적에서 리포트의 매출·이익 가정이 유지되는지 확인해 주세요.");
   if (points.length < 2) points.push("가격이 상승하더라도 거래량과 실적 추정치가 동행하지 않으면 추세의 신뢰도가 낮아질 수 있습니다.");
   return [...new Set(points)].slice(0, 4);

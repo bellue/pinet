@@ -90,12 +90,22 @@ export interface SignalFactor {
   detail: string;
 }
 
+export interface TechnicalPriceLevel {
+  type: "support" | "resistance";
+  price: number;
+  distanceRate: number;
+  basis: string;
+  detail: string;
+}
+
 export interface TechnicalSignal {
   symbol: string;
   score: number;
   tone: SignalTone;
   label: "긍정" | "중립" | "주의";
   updatedAt: string;
+  support?: TechnicalPriceLevel;
+  resistance?: TechnicalPriceLevel;
   factors: SignalFactor[];
   methodology: string;
 }

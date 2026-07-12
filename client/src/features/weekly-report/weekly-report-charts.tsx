@@ -21,10 +21,13 @@ const CHART_COLORS = {
   price: "#2563eb",
   average: "#94a3b8",
   target: "#dc2626",
+  consensus: "#7c3aed",
   buy: "#0f9f6e",
   neutral: "#94a3b8",
   sell: "#e11d48",
 };
+
+const THREE_MONTH_TRADING_DAYS = 66;
 
 export function PriceTargetChart({
   stock,
@@ -45,17 +48,34 @@ export function PriceTargetChart({
   const maximum = values.length ? Math.max(...values) : 1;
   const padding = Math.max((maximum - minimum) * 0.14, maximum * 0.04, 1);
   const insight = pricePositionInsight(stock, candles, target);
+  const targetUpside = target && stock.price > 0 ? ((target - stock.price) / stock.price) * 100 : undefined;
 
   return (
     <figure className="report-visual overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <figcaption className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
+      <figcaption className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
         <div>
           <p className="text-sm font-black text-slate-900">주가 흐름과 리포트 목표가</p>
-          <p className="mt-1 text-[10px] text-slate-500">최근 12개월 일봉 · 리포트 목표가 발표 시점 표시</p>
+          <p className="mt-1 text-[10px] text-slate-500">최근 3개월 일봉 · 리포트 목표가와 평균 컨센서스 표시</p>
         </div>
-        <div className="flex items-center gap-3 text-[10px] text-slate-500">
-          <LegendDot color={CHART_COLORS.price} label="종가" />
-          <LegendDot color={CHART_COLORS.target} label="목표가" dashed />
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex items-center gap-3 text-[10px] text-slate-500">
+            <LegendDot color={CHART_COLORS.price} label="종가" />
+            <LegendDot color={CHART_COLORS.target} label="리포트 목표가" dashed />
+            <LegendDot color={CHART_COLORS.consensus} label="평균 컨센서스" />
+          </div>
+          {target ? (
+            <div className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-right">
+              <p className="text-[9px] font-bold text-violet-600">평균 컨센서스</p>
+              <p className="text-xs font-black tabular-nums text-violet-900">
+                {formatPrice(target)}원
+                {targetUpside !== undefined ? (
+                  <span className={`ml-1.5 text-[10px] ${targetUpside >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                    {targetUpside >= 0 ? "+" : ""}{targetUpside.toFixed(1)}%
+                  </span>
+                ) : null}
+              </p>
+            </div>
+          ) : null}
         </div>
       </figcaption>
       {data.length > 1 ? (
@@ -75,8 +95,16 @@ export function PriceTargetChart({
               <Area type="monotone" dataKey="close" stroke="none" fill={`url(#price-fill-${stock.symbol})`} isAnimationActive={false} />
               <Line type="monotone" dataKey="movingAverage" stroke={CHART_COLORS.average} strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
               <Line type="monotone" dataKey="close" stroke={CHART_COLORS.price} strokeWidth={2.4} dot={false} isAnimationActive={false} />
-              <Line type="stepAfter" dataKey="reportTarget" stroke={CHART_COLORS.target} strokeWidth={2} strokeDasharray="5 4" connectNulls dot={{ r: 3, fill: CHART_COLORS.target, strokeWidth: 0 }} isAnimationActive={false} />
-              {target ? <ReferenceLine y={target} stroke="#f97316" strokeDasharray="7 5" label={{ value: "컨센서스", position: "insideTopRight", fill: "#c2410c", fontSize: 10 }} /> : null}
+              <Line type="stepAfter" dataKey="reportTarget" stroke={CHART_COLORS.target} strokeWidth={2} strokeDasharray="5 4" connectNulls dot={false} isAnimationActive={false} />
+              <Line dataKey="reportMarker" stroke="none" connectNulls={false} dot={{ r: 4, fill: CHART_COLORS.target, stroke: "#ffffff", strokeWidth: 1.5 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+              {target ? (
+                <ReferenceLine
+                  y={target}
+                  stroke={CHART_COLORS.consensus}
+                  strokeWidth={3}
+                  label={{ value: `평균 컨센서스 ${formatPrice(target)}원`, position: "insideTopLeft", fill: "#6d28d9", fontSize: 11, fontWeight: 800 }}
+                />
+              ) : null}
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -157,6 +185,24 @@ export function SignalMap({ signal }: { signal?: TechnicalSignal }) {
         <div><p className="text-sm font-black text-slate-900">기술 신호 지도</p><p className="mt-1 text-[10px] text-slate-500">방향 예측보다 현재 상태를 요약합니다.</p></div>
         {signal ? <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black text-blue-700">{signal.label} {signal.score}</span> : null}
       </figcaption>
+      {signal?.support || signal?.resistance ? (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {signal.support ? (
+            <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3">
+              <p className="text-[9px] font-black text-blue-700">주요 지지선</p>
+              <strong className="mt-1 block text-sm tabular-nums text-slate-950">{formatPrice(signal.support.price)}원</strong>
+              <p className="mt-1 text-[9px] leading-4 text-slate-500">{signal.support.basis} · {signal.support.distanceRate.toFixed(1)}%</p>
+            </div>
+          ) : null}
+          {signal.resistance ? (
+            <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-3">
+              <p className="text-[9px] font-black text-rose-700">주요 저항선</p>
+              <strong className="mt-1 block text-sm tabular-nums text-slate-950">{formatPrice(signal.resistance.price)}원</strong>
+              <p className="mt-1 text-[9px] leading-4 text-slate-500">{signal.resistance.basis} · +{signal.resistance.distanceRate.toFixed(1)}%</p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <div className="mt-4 space-y-3">
         {factors.length ? factors.map((factor) => {
           const style = toneStyle[factor.tone];
@@ -198,7 +244,7 @@ export function ComparativeUpsideChart({ rows }: { rows: { name: string; upside?
 }
 
 function buildPriceChartData(candles: CandlePoint[], reports: BrokerReport[]) {
-  const recent = candles.filter((item) => typeof item.time === "string").slice(-252);
+  const recent = candles.filter((item) => typeof item.time === "string").slice(-THREE_MONTH_TRADING_DAYS);
   const reportTargets = [...reports]
     .filter((report) => report.targetPrice && report.targetPrice > 0)
     .sort((left, right) => left.publishedAt.localeCompare(right.publishedAt));
@@ -208,25 +254,27 @@ function buildPriceChartData(candles: CandlePoint[], reports: BrokerReport[]) {
     if (closes.length > 20) closes.shift();
     const date = String(candle.time).slice(0, 10);
     const effectiveReport = reportTargets.findLast((report) => report.publishedAt.slice(0, 10) <= date);
+    const publishedReport = reportTargets.findLast((report) => report.publishedAt.slice(0, 10) === date);
     return {
       date,
       close: candle.close,
       movingAverage: closes.reduce((sum, value) => sum + value, 0) / closes.length,
       reportTarget: effectiveReport?.targetPrice ?? null,
+      reportMarker: publishedReport?.targetPrice ?? null,
       broker: effectiveReport?.broker,
     };
   });
 }
 
 function pricePositionInsight(stock: StockQuote, candles: CandlePoint[], target?: number) {
-  const recent = candles.slice(-252);
+  const recent = candles.slice(-THREE_MONTH_TRADING_DAYS);
   const closes = recent.map((item) => item.close).filter((value) => value > 0);
-  if (!closes.length) return "시세 데이터가 연결되면 최근 1년 가격 범위와 리포트 목표가 변화를 함께 보여드립니다.";
+  if (!closes.length) return "시세 데이터가 연결되면 최근 3개월 가격 범위와 리포트 목표가 변화를 함께 보여드립니다.";
   const current = stock.price > 0 ? stock.price : closes.at(-1) ?? 0;
   const low = Math.min(...closes);
   const high = Math.max(...closes);
   const position = high === low ? 50 : ((current - low) / (high - low)) * 100;
-  const zone = position >= 75 ? "최근 1년 가격 범위의 상단" : position <= 25 ? "최근 1년 가격 범위의 하단" : "최근 1년 가격 범위의 중간";
+  const zone = position >= 75 ? "최근 3개월 가격 범위의 상단" : position <= 25 ? "최근 3개월 가격 범위의 하단" : "최근 3개월 가격 범위의 중간";
   const targetText = target && current > 0
     ? ` 평균 목표가는 현재가보다 ${Math.abs(((target - current) / current) * 100).toFixed(1)}% ${target >= current ? "높지만" : "낮아"}, 목표가를 만든 실적 가정의 유지 여부가 중요합니다.`
     : " 목표가보다 가격 추세와 리포트 전제의 변화를 먼저 확인하셔야 합니다.";

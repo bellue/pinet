@@ -148,6 +148,13 @@ export function buildPortfolioBrief({
     const signal = signalBySymbol.get(stock.symbol);
     const factor = signal?.factors.find((item) => item.tone !== "neutral");
     if (factor) confirmations.push(factor.label + " 지표는 " + factor.value + "이며, " + toPoliteSentence(factor.detail));
+    if (signal?.support && signal.resistance) {
+      confirmations.push(
+        "기술 가격 구간은 " + signal.support.basis + " 기준 지지 " + formatWon(signal.support.price)
+        + ", " + signal.resistance.basis + " 기준 저항 " + formatWon(signal.resistance.price)
+        + "입니다. 지지 이탈과 거래량을 동반한 저항 돌파 여부를 함께 확인해 주세요."
+      );
+    }
     const newsBrief = buildNewsBriefs(news.filter((item) => item.symbol === stock.symbol), stock.name, 1)[0];
     if (newsBrief) confirmations.push(newsBrief.investmentPoint);
     return {
@@ -195,7 +202,7 @@ export function buildPortfolioBrief({
     reportPoints: reportPoints.length ? reportPoints : ["연결된 최신 증권사 리포트의 상세 논지를 추가로 확인해 주세요."],
     confirmationPoints: [...newsPoints, ...eventPoints].slice(0, 8),
     riskPoints: riskPoints.length ? riskPoints.slice(0, 8) : ["명시적인 경고 문구는 제한적이지만 실적 추정치 하향, 거래량 이탈, 변동성 확대 여부를 계속 확인해 주세요."],
-    positioning: "리포트의 목표가 자체보다 목표가를 만든 매출·이익·수요 가정을 먼저 확인하시고, 관련 뉴스와 일정 이후 그 가정이 유지될 때만 비중 판단에 반영하시는 편이 적절합니다.",
+    positioning: "리포트의 목표가 자체보다 목표가를 만든 매출·이익·수요 가정을 먼저 확인하시고, 가격은 이평선·추세선 기반 지지와 저항 구간에서 거래량이 어떻게 반응하는지 확인한 뒤 비중 판단에 반영하시는 편이 적절합니다.",
   };
 }
 
@@ -274,6 +281,10 @@ function toPoliteSentence(value: string) {
 
 function signedPercent(value: number) {
   return (value > 0 ? "+" : "") + value.toFixed(1) + "%";
+}
+
+function formatWon(value: number) {
+  return Math.round(value).toLocaleString("ko-KR") + "원";
 }
 
 function unique<T>(values: T[]) {

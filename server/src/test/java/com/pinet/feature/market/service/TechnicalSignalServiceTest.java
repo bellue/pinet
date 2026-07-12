@@ -35,6 +35,10 @@ class TechnicalSignalServiceTest {
         assertThat(signal.score()).isBetween(0, 100);
         assertThat(signal.factors()).extracting(TechnicalSignal.Factor::label)
                 .containsExactly("이동평균", "RSI(14)", "거래량", "변동성");
-        assertThat(signal.methodology()).contains("규칙 기반");
+        assertThat(signal.support().price()).isLessThan(candles.getLast().close());
+        assertThat(signal.resistance().price()).isGreaterThan(candles.getLast().close());
+        assertThat(signal.support().basis()).isNotBlank();
+        assertThat(signal.resistance().basis()).isNotBlank();
+        assertThat(signal.methodology()).contains("추세선", "규칙 기반");
     }
 }

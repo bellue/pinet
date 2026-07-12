@@ -3,11 +3,13 @@ package com.pinet.feature.market.service;
 import com.pinet.feature.market.domain.PriceCandle;
 import com.pinet.feature.market.domain.TechnicalSignal;
 import com.pinet.feature.market.domain.TechnicalSignal.Factor;
+import com.pinet.feature.market.domain.TechnicalSignal.PriceLevel;
 import com.pinet.feature.market.provider.NaverCandleProvider;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Service;
@@ -47,6 +49,14 @@ public class TechnicalSignalService {
         double volumeRatio = volumeAverage == 0 ? 0 : candles.get(lastIndex).volume() / volumeAverage;
         double volatility20 = annualizedVolatility(candles, 20);
         double volatility252 = annualizedVolatility(candles, Math.min(252, candles.size() - 1));
+        double trendLine60 = regressionProjection(candles, 60);
+        double low20 = lowestLow(candles, 20);
+        double low60 = lowestLow(candles, 60);
+        double high20 = highestHigh(candles, 20);
+        double high60 = highestHigh(candles, 60);
+        double atr14 = averageTrueRange(candles, 14);
+        PriceLevel support = nearestSupport(close, sma20, sma60, trendLine60, low20, low60, atr14);
+        PriceLevel resistance = nearestResistance(close, sma20, sma60, trendLine60, high20, high60, atr14);
 
         int score = 50;
         List<Factor> factors = new ArrayList<>();
@@ -127,9 +137,66 @@ public class TechnicalSignalService {
                 tone,
                 label,
                 updatedAt,
+                support,
+                resistance,
                 List.copyOf(factors),
-                "최근 실제 일봉의 20·60일 이동평균, RSI(14), 20일 거래량, 연환산 변동성을 규칙 기반으로 종합했습니다."
+                "최근 실제 일봉의 20·60일 이동평균, 60일 회귀 추세선, 최근 고저점, ATR(14), RSI(14), 거래량과 변동성을 규칙 기반으로 종합했습니다."
         );
+    }
+
+    private PriceLevel nearestSupport(
+            double close,
+            double sma20,
+            double sma60,
+            double trendLine60,
+            double low20,
+            double low60,
+            double atr14
+    ) {
+        List<LevelCandidate> candidates = List.of(
+                new LevelCandidate(sma20, "20일 이동평균선"),
+                new LevelCandidate(sma60, "60일 이동평균선"),
+                new LevelCandidate(trendLine60, "60일 회귀 추세선"),
+                new LevelCandidate(low20, "최근 20일 저점"),
+                new LevelCandidate(low60, "최근 60일 저점")
+        );
+        LevelCandidate selected = candidates.stream()
+                .filter(candidate -> candidate.price() > 0 && candidate.price() < close)
+                .max(Comparator.comparingDouble(LevelCandidate::price))
+                .orElseGet(() -> new LevelCandidate(Math.max(1, close - Math.max(1, atr14)), "14일 ATR 하단"));
+        return priceLevel("support", close, selected, "지지 구간");
+    }
+
+    private PriceLevel nearestResistance(
+            double close,
+            double sma20,
+            double sma60,
+            double trendLine60,
+            double high20,
+            double high60,
+            double atr14
+    ) {
+        List<LevelCandidate> candidates = List.of(
+                new LevelCandidate(sma20, "20일 이동평균선"),
+                new LevelCandidate(sma60, "60일 이동평균선"),
+                new LevelCandidate(trendLine60, "60일 회귀 추세선"),
+                new LevelCandidate(high20, "최근 20일 고점"),
+                new LevelCandidate(high60, "최근 60일 고점")
+        );
+        LevelCandidate selected = candidates.stream()
+                .filter(candidate -> candidate.price() > close)
+                .min(Comparator.comparingDouble(LevelCandidate::price))
+                .orElseGet(() -> new LevelCandidate(close + Math.max(1, atr14), "14일 ATR 상단"));
+        return priceLevel("resistance", close, selected, "저항 구간");
+    }
+
+    private PriceLevel priceLevel(String type, double close, LevelCandidate candidate, String label) {
+        double price = Math.round(candidate.price());
+        double distanceRate = close == 0 ? 0 : ((price - close) / close) * 100;
+        String direction = distanceRate >= 0 ? "높은" : "낮은";
+        String detail = "%s은 현재가보다 %s%% %s %s 기반의 가장 가까운 가격대입니다."
+                .formatted(label, oneDecimal(Math.abs(distanceRate)), direction, candidate.basis());
+        return new PriceLevel(type, price, distanceRate, candidate.basis(), detail);
     }
 
     private double averageClose(List<PriceCandle> candles, int period) {
@@ -173,7 +240,58 @@ public class TechnicalSignalService {
         return Math.sqrt(variance) * Math.sqrt(252) * 100;
     }
 
+    private double regressionProjection(List<PriceCandle> candles, int period) {
+        int start = candles.size() - period;
+        double sumX = 0;
+        double sumY = 0;
+        double sumXY = 0;
+        double sumXX = 0;
+        for (int offset = 0; offset < period; offset++) {
+            double value = candles.get(start + offset).close();
+            sumX += offset;
+            sumY += value;
+            sumXY += offset * value;
+            sumXX += offset * offset;
+        }
+        double denominator = (period * sumXX) - (sumX * sumX);
+        if (denominator == 0) return candles.get(candles.size() - 1).close();
+        double slope = ((period * sumXY) - (sumX * sumY)) / denominator;
+        double intercept = (sumY - (slope * sumX)) / period;
+        return intercept + (slope * period);
+    }
+
+    private double lowestLow(List<PriceCandle> candles, int period) {
+        return candles.subList(candles.size() - period, candles.size()).stream()
+                .mapToDouble(PriceCandle::low)
+                .min()
+                .orElse(0);
+    }
+
+    private double highestHigh(List<PriceCandle> candles, int period) {
+        return candles.subList(candles.size() - period, candles.size()).stream()
+                .mapToDouble(PriceCandle::high)
+                .max()
+                .orElse(0);
+    }
+
+    private double averageTrueRange(List<PriceCandle> candles, int period) {
+        double total = 0;
+        for (int index = candles.size() - period; index < candles.size(); index++) {
+            PriceCandle candle = candles.get(index);
+            double previousClose = candles.get(index - 1).close();
+            double trueRange = Math.max(
+                    candle.high() - candle.low(),
+                    Math.max(Math.abs(candle.high() - previousClose), Math.abs(candle.low() - previousClose))
+            );
+            total += trueRange;
+        }
+        return total / period;
+    }
+
     private String oneDecimal(double value) {
         return String.format(Locale.US, "%.1f", value);
+    }
+
+    private record LevelCandidate(double price, String basis) {
     }
 }
