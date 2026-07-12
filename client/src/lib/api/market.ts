@@ -50,8 +50,8 @@ export async function getStock(symbol: string): Promise<StockQuote> {
   return fetchJson<StockQuote>(`/api/v1/stocks/${encodeURIComponent(symbol)}`);
 }
 
-export async function getCandles(symbol: string, timeframe: CandleTimeframe): Promise<CandlePoint[]> {
-  return fetchJson<CandlePoint[]>(`/api/v1/market/candles/${encodeURIComponent(symbol)}?timeframe=${timeframe}&from=2000-01-01`);
+export async function getCandles(symbol: string, timeframe: CandleTimeframe, from = "2000-01-01"): Promise<CandlePoint[]> {
+  return fetchJson<CandlePoint[]>(`/api/v1/market/candles/${encodeURIComponent(symbol)}?timeframe=${timeframe}&from=${encodeURIComponent(from)}`);
 }
 
 export async function getNightFuturesCandles(): Promise<CandlePoint[]> {

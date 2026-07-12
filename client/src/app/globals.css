@@ -227,19 +227,22 @@ input {
 
   .weekly-report {
     color: #18181b !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .weekly-report section {
-    break-inside: avoid;
-  }
-
-  .weekly-report .report-stock-analysis {
     break-inside: auto;
   }
 
-  .weekly-report .report-stock-analysis article,
-  .weekly-report .report-stock-analysis > div {
+  .weekly-report .report-visual,
+  .weekly-report .report-subsection > article,
+  .weekly-report .report-subsection > div {
     break-inside: avoid;
+  }
+
+  .weekly-report .report-stock-dossier {
+    break-inside: auto;
   }
 
   .weekly-report .report-page-break {
