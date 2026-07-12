@@ -5,12 +5,12 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   ChevronRight,
-  GitCompareArrows,
   LayoutDashboard,
   FileText,
   Menu,
   Newspaper,
   Star,
+  WalletCards,
   Wifi,
 } from "lucide-react";
 import Link from "next/link";
@@ -31,7 +31,7 @@ const navigation = [
   { href: "/", label: "대시보드", icon: LayoutDashboard },
   { href: "/reports", label: "리포트", icon: ChartNoAxesCombined },
   { href: "/news", label: "뉴스·일정", icon: Newspaper },
-  { href: "/compare", label: "종목 비교", icon: GitCompareArrows },
+  { href: "/paper-trading", label: "모의투자", icon: WalletCards },
   { href: "/weekly-report", label: "주간 분석 PDF", icon: FileText },
   { href: "/watchlist", label: "관심 종목", icon: Star },
 ];

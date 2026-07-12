@@ -1,2 +1,5 @@
-import { CompareView } from "@/features/compare/compare-view";
-export default function ComparePage() { return <CompareView />; }
+import { redirect } from "next/navigation";
+
+export default function ComparePage() {
+  redirect("/paper-trading");
+}
