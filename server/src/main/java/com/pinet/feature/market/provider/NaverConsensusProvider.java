@@ -1,6 +1,7 @@
 package com.pinet.feature.market.provider;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.pinet.common.exception.ExternalApiException;
 import com.pinet.config.NaverFinanceProperties;
 import com.pinet.feature.market.domain.StockConsensus;
 import java.math.BigDecimal;
@@ -52,7 +53,7 @@ public class NaverConsensusProvider {
             return consensus;
         } catch (RuntimeException exception) {
             if (current != null) return current.consensus();
-            throw exception;
+            throw new ExternalApiException("네이버 금융 컨센서스 요청에 실패했습니다.", exception);
         }
     }
 

@@ -139,7 +139,7 @@ export interface LiveStockQuote {
   change: number;
   changeRate: number;
   volume: number;
-  source: "KIS" | "DEMO" | string;
+  source: string;
   updatedAt: string;
   session?: string;
   marketStatus?: string;
@@ -148,7 +148,7 @@ export interface LiveStockQuote {
 }
 
 export interface SystemStatus {
-  mode: "LIVE" | "DEMO";
+  mode: "LIVE";
   marketDataSource: string;
   pollingIntervalMs: number;
   serverTime: string;

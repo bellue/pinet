@@ -1,12 +1,13 @@
 package com.pinet.feature.market.provider;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.ExpectedCount.once;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import com.pinet.config.NaverFinanceProperties;
+import com.pinet.common.exception.ExternalApiException;
 import com.pinet.feature.market.domain.StockQuote;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -21,11 +22,7 @@ class NaverFinanceQuoteProviderTest {
     void mapsLiveQuoteAndUsesPollingCache() {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        NaverFinanceQuoteProvider provider = new NaverFinanceQuoteProvider(
-                properties(),
-                new MockQuoteProvider(),
-                builder.build()
-        );
+        NaverFinanceQuoteProvider provider = new NaverFinanceQuoteProvider(builder.build());
         server.expect(once(), requestTo(BASE_URL + "/api/realtime/domestic/stock/005930"))
                 .andRespond(withSuccess("""
                         {
@@ -57,7 +54,7 @@ class NaverFinanceQuoteProviderTest {
     void prefersLatestNxtPriceAndIntegratedVolumeWhenAvailable() {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        NaverFinanceQuoteProvider provider = new NaverFinanceQuoteProvider(properties(), new MockQuoteProvider(), builder.build());
+        NaverFinanceQuoteProvider provider = new NaverFinanceQuoteProvider(builder.build());
         server.expect(requestTo(BASE_URL + "/api/realtime/domestic/stock/005930"))
                 .andRespond(withSuccess("""
                         {"pollingInterval":70000,"datas":[{
@@ -96,25 +93,16 @@ class NaverFinanceQuoteProviderTest {
     }
 
     @Test
-    void fallsBackToDemoQuoteWhenUpstreamFails() {
+    void failsWhenUpstreamAndCacheAreUnavailable() {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        NaverFinanceQuoteProvider provider = new NaverFinanceQuoteProvider(
-                properties(),
-                new MockQuoteProvider(),
-                builder.build()
-        );
+        NaverFinanceQuoteProvider provider = new NaverFinanceQuoteProvider(builder.build());
         server.expect(once(), requestTo(BASE_URL + "/api/realtime/domestic/stock/005930"))
                 .andRespond(withServerError());
 
-        StockQuote quote = provider.getQuote("005930");
-
-        assertThat(quote.source()).isEqualTo("DEMO");
-        assertThat(quote.price()).isPositive();
+        assertThatThrownBy(() -> provider.getQuote("005930"))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessage("네이버 금융 현재가 요청에 실패했습니다.");
         server.verify();
-    }
-
-    private NaverFinanceProperties properties() {
-        return new NaverFinanceProperties(BASE_URL, BASE_URL, BASE_URL, BASE_URL);
     }
 }

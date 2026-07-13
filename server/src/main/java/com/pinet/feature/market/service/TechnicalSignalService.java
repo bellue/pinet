@@ -1,5 +1,6 @@
 package com.pinet.feature.market.service;
 
+import com.pinet.common.exception.InsufficientDataException;
 import com.pinet.feature.market.domain.PriceCandle;
 import com.pinet.feature.market.domain.TechnicalSignal;
 import com.pinet.feature.market.domain.TechnicalSignal.Factor;
@@ -36,7 +37,7 @@ public class TechnicalSignalService {
 
     TechnicalSignal calculate(String symbol, List<PriceCandle> candles, Instant updatedAt) {
         if (candles.size() < 60) {
-            throw new IllegalStateException("기술 지표 계산에 필요한 일봉이 부족합니다.");
+            throw new InsufficientDataException("기술 지표 계산에 필요한 일봉이 부족합니다.");
         }
 
         int lastIndex = candles.size() - 1;

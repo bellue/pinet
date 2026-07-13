@@ -74,7 +74,7 @@ function NightFuturesChart() {
   return (
     <div className="overflow-hidden rounded-md border border-slate-200 bg-slate-50/50">
       <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-3 py-2.5">
-        <div><p className="text-xs font-bold text-slate-800">KOSPI 200 야간선물</p><p className="mt-0.5 text-[10px] text-zinc-500">18:00–익일 05:00 · KIS 기반 5분봉</p></div>
+        <div><p className="text-xs font-bold text-slate-800">KOSPI 200 야간선물</p><p className="mt-0.5 text-[10px] text-zinc-500">18:00–익일 05:00 · 선물 원천 5분봉</p></div>
         <div className="flex items-start gap-3">
           <div className="text-right"><p className="text-sm font-bold tabular-nums">{last > 0 ? formatPrice(last) : "-"}</p><p className={cn("text-[10px] font-semibold tabular-nums", changeRate >= 0 ? "text-indigo-600" : "text-rose-600")}>{changeRate > 0 ? "+" : ""}{changeRate.toFixed(2)}%</p></div>
           <a href="https://sonmul.co.kr/futures/KOSPI200_NIGHT" target="_blank" rel="noreferrer" className="interactive-link flex items-center gap-1 pt-0.5 text-[10px] font-semibold text-blue-600">원천 <ExternalLink className="size-2.5" /></a>

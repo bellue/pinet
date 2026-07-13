@@ -55,7 +55,7 @@ export function StockDetailView({ symbol }: { symbol: string }) {
   const liveQuote = live.quotes.find((item) => item.symbol === symbol);
   const quote = { ...baseQuote, ...liveQuote };
   const marketSource = liveQuote?.source ?? live.status?.marketDataSource;
-  const hasActualPrice = marketSource === "KIS" || marketSource === "NAVER" || marketSource === "NAVER_NXT";
+  const hasActualPrice = marketSource === "NAVER" || marketSource === "NAVER_NXT";
   const isIntraday = timeframe.startsWith("minute") || timeframe === "hour1";
   const candleData = useMemo(() => {
     const data = candleQuery.data ?? [];

@@ -1,6 +1,7 @@
 package com.pinet.feature.market.provider;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.pinet.common.exception.ExternalApiException;
 import com.pinet.config.SonmulProperties;
 import com.pinet.feature.market.domain.PriceCandle;
 import java.time.Duration;
@@ -43,7 +44,7 @@ public class SonmulNightFuturesProvider {
                 .body(FuturesResponse.class);
         if (response == null || !response.success() || response.data() == null || response.data().candles() == null) {
             if (cache != null) return cache.candles();
-            throw new IllegalStateException("KOSPI 200 야간선물 응답이 비어 있습니다.");
+            throw new ExternalApiException("KOSPI 200 야간선물 응답이 비어 있습니다.");
         }
         List<PriceCandle> candles = response.data().candles().stream()
                 .map(candle -> new PriceCandle(

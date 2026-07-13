@@ -1,6 +1,8 @@
 package com.pinet.feature.report.provider;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.pinet.common.exception.ExternalApiException;
+import com.pinet.common.exception.InvalidRequestException;
 import com.pinet.config.NaverFinanceProperties;
 import com.pinet.feature.report.domain.ResearchReport;
 import java.net.URI;
@@ -98,12 +100,16 @@ public class NaverResearchReportProvider {
         } catch (RuntimeException exception) {
             if (current != null) return current.reports();
             log.warn("네이버 리포트 목록 조회에 실패해 종목 통합 API로 대체합니다: symbol={}, message={}", symbol, exception.getMessage());
-            List<ResearchReport> fallback = loadIntegrationReports(symbol).stream()
-                    .filter(report -> !parseBasicDate(report.wdt()).isBefore(recentCutoff()))
-                    .map(this::toResearchReport)
-                    .toList();
-            cache.put(symbol, new ReportCache(fallback, Instant.now().plus(CACHE_DURATION)));
-            return fallback;
+            try {
+                List<ResearchReport> fallback = loadIntegrationReports(symbol).stream()
+                        .filter(report -> !parseBasicDate(report.wdt()).isBefore(recentCutoff()))
+                        .map(this::toResearchReport)
+                        .toList();
+                cache.put(symbol, new ReportCache(fallback, Instant.now().plus(CACHE_DURATION)));
+                return fallback;
+            } catch (RuntimeException fallbackException) {
+                throw new ExternalApiException("네이버 종목 리포트 요청에 실패했습니다.", fallbackException);
+            }
         }
     }
 
@@ -176,7 +182,7 @@ public class NaverResearchReportProvider {
 
     public URI resolveOriginal(String id, String symbol) {
         if (id == null || !id.matches("[0-9]+")) {
-            throw new IllegalArgumentException("리포트 ID가 올바르지 않습니다.");
+            throw new InvalidRequestException("리포트 ID가 올바르지 않습니다.");
         }
         return getDetail(id, symbol).originalUrl();
     }

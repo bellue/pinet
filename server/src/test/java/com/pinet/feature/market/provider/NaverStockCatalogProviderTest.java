@@ -1,9 +1,11 @@
 package com.pinet.feature.market.provider;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.ExpectedCount.once;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.pinet.common.exception.ResourceNotFoundException;
 import com.pinet.feature.market.domain.ListedStock;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -31,7 +33,10 @@ class NaverStockCatalogProviderTest {
         assertThat(cached.market()).isEqualTo("KOSDAQ");
         assertThat(normalized).extracting(ListedStock::symbol).containsExactly("247540");
         assertThat(provider.getTopMarketCap(1)).extracting(ListedStock::symbol).containsExactly("005930");
-        assertThat(provider.count()).isEqualTo(2);
+        assertThat(provider.getStocks()).hasSize(2);
+        assertThatThrownBy(() -> provider.getStock("999999"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("상장 종목을 찾을 수 없습니다.");
         server.verify();
     }
 

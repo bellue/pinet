@@ -431,7 +431,7 @@ function OrderLine({ label, value, strong = false }: { label: string; value: str
 }
 
 function resolveQuote(catalog?: StockQuote, live?: LiveStockQuote): ResolvedQuote {
-  const useLive = Boolean(live?.price && live.price > 0 && live.source !== "DEMO");
+  const useLive = Boolean(live?.price && live.price > 0);
   if (useLive && live) return { price: live.price, change: live.change, changeRate: live.changeRate, source: live.source, updatedAt: live.updatedAt, session: live.session, marketStatus: live.marketStatus };
   if (catalog?.price && catalog.price > 0) return { price: catalog.price, change: catalog.change, changeRate: catalog.changeRate, source: catalog.priceSource ?? catalog.source ?? "NAVER", updatedAt: catalog.priceUpdatedAt, session: live?.session, marketStatus: live?.marketStatus };
   if (live?.price) return { price: live.price, change: live.change, changeRate: live.changeRate, source: live.source, updatedAt: live.updatedAt, session: live.session, marketStatus: live.marketStatus };
@@ -441,8 +441,6 @@ function resolveQuote(catalog?: StockQuote, live?: LiveStockQuote): ResolvedQuot
 function quoteSourceLabel(source: string, session?: string) {
   if (source.includes("NXT") || session?.toUpperCase().includes("NXT")) return "네이버 NXT 현재가";
   if (source.includes("NAVER")) return "네이버 KRX 현재가";
-  if (source === "KIS") return "한국투자증권 현재가";
-  if (source === "DEMO") return "데모 가격";
   return source || "가격원천 확인 중";
 }
 

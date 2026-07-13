@@ -1,5 +1,6 @@
 package com.pinet.feature.market.controller;
 
+import com.pinet.common.validation.MarketInput;
 import com.pinet.feature.market.domain.StockConsensus;
 import com.pinet.feature.market.domain.TechnicalSignal;
 import com.pinet.feature.market.provider.NaverConsensusProvider;
@@ -23,19 +24,11 @@ public class MarketInsightController {
 
     @GetMapping("/consensus/{symbol}")
     public StockConsensus getConsensus(@PathVariable String symbol) {
-        return consensusProvider.getConsensus(normalize(symbol));
+        return consensusProvider.getConsensus(MarketInput.domesticSymbol(symbol));
     }
 
     @GetMapping("/signals/{symbol}")
     public TechnicalSignal getSignal(@PathVariable String symbol) {
-        return signalService.getSignal(normalize(symbol));
-    }
-
-    private String normalize(String symbol) {
-        String normalized = symbol.trim().toUpperCase();
-        if (!normalized.matches("[0-9]{6}")) {
-            throw new IllegalArgumentException("종목코드는 6자리 숫자여야 합니다.");
-        }
-        return normalized;
+        return signalService.getSignal(MarketInput.domesticSymbol(symbol));
     }
 }

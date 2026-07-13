@@ -1,5 +1,6 @@
 package com.pinet.feature.market.controller;
 
+import com.pinet.common.validation.MarketInput;
 import com.pinet.feature.market.domain.PriceCandle;
 import com.pinet.feature.market.provider.NaverCandleProvider;
 import java.time.LocalDate;
@@ -27,10 +28,6 @@ public class MarketCandleController {
             @RequestParam(defaultValue = "day") String timeframe,
             @RequestParam(defaultValue = "2000-01-01") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from
     ) {
-        String normalized = symbol.trim().toUpperCase();
-        if (!normalized.matches("[0-9]{6}")) {
-            throw new IllegalArgumentException("종목코드는 6자리 숫자여야 합니다.");
-        }
-        return provider.getCandles(normalized, timeframe, from);
+        return provider.getCandles(MarketInput.domesticSymbol(symbol), timeframe, from);
     }
 }

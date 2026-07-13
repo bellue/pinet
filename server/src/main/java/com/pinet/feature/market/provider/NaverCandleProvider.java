@@ -1,6 +1,8 @@
 package com.pinet.feature.market.provider;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.pinet.common.exception.ExternalApiException;
+import com.pinet.common.exception.InvalidRequestException;
 import com.pinet.config.NaverFinanceProperties;
 import com.pinet.feature.market.domain.PriceCandle;
 import java.time.Duration;
@@ -45,7 +47,7 @@ public class NaverCandleProvider {
 
     public List<PriceCandle> getCandles(String symbol, String timeframe, LocalDate from) {
         if (!List.of("minute1", "minute5", "minute15", "minute30", "hour1", "day", "week", "month").contains(timeframe)) {
-            throw new IllegalArgumentException("지원하지 않는 차트 주기입니다.");
+            throw new InvalidRequestException("지원하지 않는 차트 주기입니다.");
         }
         String key = symbol + ":" + timeframe + ":" + from;
         CandleCache current = cache.get(key);
@@ -70,7 +72,7 @@ public class NaverCandleProvider {
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
         if (response == null) {
-            throw new IllegalStateException("과거 시세 응답이 비어 있습니다.");
+            throw new ExternalApiException("과거 시세 응답이 비어 있습니다.");
         }
         List<PriceCandle> candles = response.stream()
                 .filter(candle -> !parseDate(candle.localDate()).isBefore(from))
@@ -91,7 +93,9 @@ public class NaverCandleProvider {
                         .build(symbol))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
-        if (response == null) throw new IllegalStateException("분봉 시세 응답이 비어 있습니다.");
+        if (response == null) {
+            throw new ExternalApiException("분봉 시세 응답이 비어 있습니다.");
+        }
 
         int interval = intervalMinutes(timeframe);
         Map<LocalDateTime, MinuteBucket> buckets = new LinkedHashMap<>();
@@ -130,7 +134,7 @@ public class NaverCandleProvider {
             case "minute15" -> 15;
             case "minute30" -> 30;
             case "hour1" -> 60;
-            default -> throw new IllegalArgumentException("지원하지 않는 분봉 주기입니다.");
+            default -> throw new InvalidRequestException("지원하지 않는 분봉 주기입니다.");
         };
     }
 

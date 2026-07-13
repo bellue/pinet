@@ -11,6 +11,7 @@ import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,7 +60,7 @@ public class MarketCalendarService {
         addCompany(events, "KRX 중요 공시", () -> disclosureEventProvider.getEvents(month), symbol, stockName);
         addCompany(events, "KRX 신규상장", () -> listingEventProvider.getEvents(month), symbol, stockName);
         addSupplementalCompany(events, "OpenDART", () -> openDartCompanyEventProvider.getEvents(month, symbol, stockName));
-        addNewsCompany(events, () -> newsDerivedCompanyEventProvider.getEvents(month, symbol, stockName));
+        addSupplementalCompany(events, "관련 뉴스", () -> newsDerivedCompanyEventProvider.getEvents(month, symbol, stockName));
         return sort(events);
     }
 
@@ -76,34 +77,34 @@ public class MarketCalendarService {
     }
 
     private void addCompany(Map<String, MarketEvent> target, String source, Supplier<List<MarketEvent>> loader, String symbol, String stockName) {
-        try {
-            loader.get().stream()
-                    .filter(event -> symbol.equals(event.symbol()) || stockName.equals(event.stockName()))
-                    .forEach(event -> target.putIfAbsent(deduplicationKey(event), event));
-        } catch (RuntimeException exception) {
-            log.warn("{} 종목 일정 조회에 실패해 다른 원천 일정만 제공합니다: {}", source, exception.getMessage());
-        }
+        load(target, source, loader, event -> symbol.equals(event.symbol()) || stockName.equals(event.stockName()));
     }
 
     private void add(Map<String, MarketEvent> target, String source, Supplier<List<MarketEvent>> loader) {
-        try {
-            loader.get().forEach(event -> target.putIfAbsent(deduplicationKey(event), event));
-        } catch (RuntimeException exception) {
-            log.warn("{} 일정 조회에 실패해 다른 원천 일정만 제공합니다: {}", source, exception.getMessage());
-        }
-    }
-
-    private void addNewsCompany(Map<String, MarketEvent> target, Supplier<List<MarketEvent>> loader) {
-        addSupplementalCompany(target, "관련 뉴스", loader);
+        load(target, source, loader, event -> true);
     }
 
     private void addSupplementalCompany(Map<String, MarketEvent> target, String source, Supplier<List<MarketEvent>> loader) {
+        load(
+                target,
+                source,
+                loader,
+                candidate -> target.values().stream().noneMatch(official -> sameSchedule(official, candidate))
+        );
+    }
+
+    private void load(
+            Map<String, MarketEvent> target,
+            String source,
+            Supplier<List<MarketEvent>> loader,
+            Predicate<MarketEvent> filter
+    ) {
         try {
             loader.get().stream()
-                    .filter(candidate -> target.values().stream().noneMatch(official -> sameSchedule(official, candidate)))
+                    .filter(filter)
                     .forEach(event -> target.putIfAbsent(deduplicationKey(event), event));
         } catch (RuntimeException exception) {
-            log.warn("{} 종목 일정 조회에 실패해 다른 원천 일정만 제공합니다: {}", source, exception.getMessage());
+            log.warn("{} 일정 조회에 실패해 다른 원천 일정만 제공합니다: {}", source, exception.getMessage());
         }
     }
 

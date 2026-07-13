@@ -1,6 +1,7 @@
 package com.pinet.feature.news.provider;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.pinet.common.exception.ExternalApiException;
 import com.pinet.config.NaverFinanceProperties;
 import com.pinet.feature.news.domain.StockNews;
 import java.time.Duration;
@@ -73,7 +74,7 @@ public class NaverStockNewsProvider {
             return news;
         } catch (RuntimeException exception) {
             if (current != null) return current.news().stream().limit(requestedLimit).toList();
-            throw exception;
+            throw new ExternalApiException("네이버 금융 뉴스 요청에 실패했습니다.", exception);
         }
     }
 

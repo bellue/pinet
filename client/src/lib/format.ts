@@ -15,10 +15,8 @@ export function changeClass(value: number) {
 }
 
 export function formatMarketSource(source?: string) {
-  if (source === "KIS") return "KIS 실시간";
   if (source === "NAVER_NXT") return "네이버 NXT 시세";
   if (source === "NAVER") return "네이버 현재가";
-  if (source === "DEMO") return "데모 시세";
   return "시세 연결 중";
 }
 

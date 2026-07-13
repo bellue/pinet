@@ -3,6 +3,7 @@ package com.pinet.feature.market.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.pinet.common.exception.InvalidRequestException;
 import com.pinet.feature.market.domain.StockQuote;
 import com.pinet.feature.market.provider.QuoteProvider;
 import java.time.Instant;
@@ -31,7 +32,7 @@ class MarketQuoteServiceTest {
     @Test
     void rejectsInvalidSymbol() {
         assertThatThrownBy(() -> service.getQuote("samsung"))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidRequestException.class)
                 .hasMessageContaining("종목코드");
     }
 
@@ -42,7 +43,7 @@ class MarketQuoteServiceTest {
                 .toList();
 
         assertThatThrownBy(() -> service.getQuotes(symbols))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidRequestException.class)
                 .hasMessageContaining("최대 20개");
     }
 

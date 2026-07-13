@@ -2,6 +2,8 @@ package com.pinet.feature.calendar.provider;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.pinet.common.exception.ExternalApiException;
+import com.pinet.common.validation.MarketInput;
 import com.pinet.config.OpenDartProperties;
 import com.pinet.feature.calendar.domain.MarketEvent;
 import java.io.ByteArrayInputStream;
@@ -65,7 +67,9 @@ public class OpenDartCompanyEventProvider {
     }
 
     public List<MarketEvent> getEvents(YearMonth month, String symbol, String stockName) {
-        if (apiKey.isBlank() || symbol == null || !symbol.matches("[0-9]{6}")) return List.of();
+        if (apiKey.isBlank() || !MarketInput.isDomesticSymbol(symbol)) {
+            return List.of();
+        }
         String corpCode = corpCodes().get(symbol);
         if (corpCode == null) return List.of();
 
@@ -112,9 +116,11 @@ public class OpenDartCompanyEventProvider {
             String row = rows.group(1);
             String stockCode = field(row, "stock_code");
             String corpCode = field(row, "corp_code");
-            if (stockCode.matches("[0-9]{6}") && corpCode.matches("[0-9]{8}")) codes.put(stockCode, corpCode);
+            if (MarketInput.isDomesticSymbol(stockCode) && corpCode.matches("[0-9]{8}")) {
+                codes.put(stockCode, corpCode);
+            }
         }
-        if (codes.isEmpty()) throw new IllegalStateException("OpenDART 기업 고유번호 목록을 읽지 못했습니다.");
+        if (codes.isEmpty()) throw new ExternalApiException("OpenDART 기업 고유번호 목록을 읽지 못했습니다.");
         corpCodeCache = new CorpCodeCache(Map.copyOf(codes), now.plus(CORP_CODE_CACHE_DURATION));
         return corpCodeCache.codes();
     }
@@ -142,7 +148,7 @@ public class OpenDartCompanyEventProvider {
                     .retrieve()
                     .body(DartListResponse.class);
             if (response == null || "013".equals(response.status())) break;
-            if (!"000".equals(response.status())) throw new IllegalStateException("OpenDART 공시 조회 실패: " + response.message());
+            if (!"000".equals(response.status())) throw new ExternalApiException("OpenDART 공시 조회 실패: " + response.message());
             if (response.list() != null) rows.addAll(response.list());
             int totalPages = response.totalPage() == null ? currentPage : response.totalPage();
             if (currentPage >= totalPages || response.list() == null || response.list().size() < PAGE_SIZE) break;
@@ -214,7 +220,7 @@ public class OpenDartCompanyEventProvider {
     }
 
     private String unzip(byte[] body) {
-        if (body == null || body.length == 0) throw new IllegalStateException("OpenDART 파일 응답이 비어 있습니다.");
+        if (body == null || body.length == 0) throw new ExternalApiException("OpenDART 파일 응답이 비어 있습니다.");
         if (body[0] == '<') return new String(body, StandardCharsets.UTF_8);
         StringBuilder content = new StringBuilder();
         try (ZipInputStream input = new ZipInputStream(new ByteArrayInputStream(body), StandardCharsets.UTF_8)) {
@@ -223,9 +229,9 @@ public class OpenDartCompanyEventProvider {
                 if (!entry.isDirectory()) content.append(new String(input.readAllBytes(), StandardCharsets.UTF_8)).append('\n');
             }
         } catch (IOException exception) {
-            throw new IllegalStateException("OpenDART 압축 파일을 읽지 못했습니다.", exception);
+            throw new ExternalApiException("OpenDART 압축 파일을 읽지 못했습니다.", exception);
         }
-        if (content.isEmpty()) throw new IllegalStateException("OpenDART 압축 파일에 문서가 없습니다.");
+        if (content.isEmpty()) throw new ExternalApiException("OpenDART 압축 파일에 문서가 없습니다.");
         return content.toString();
     }
 

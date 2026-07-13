@@ -1,5 +1,6 @@
 package com.pinet.feature.report.controller;
 
+import com.pinet.common.validation.MarketInput;
 import com.pinet.feature.report.domain.ResearchReport;
 import com.pinet.feature.report.provider.NaverResearchReportProvider;
 import java.net.URI;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/reports")
 public class ResearchReportController {
 
+    private static final int MAX_SYMBOLS = 20;
+
     private final NaverResearchReportProvider provider;
 
     public ResearchReportController(NaverResearchReportProvider provider) {
@@ -24,19 +27,17 @@ public class ResearchReportController {
 
     @GetMapping
     public List<ResearchReport> getReports(@RequestParam List<String> symbols) {
-        List<String> normalized = symbols.stream()
-                .map(String::trim)
-                .map(String::toUpperCase)
-                .filter(symbol -> symbol.matches("[0-9]{6}"))
-                .distinct()
-                .limit(20)
-                .toList();
+        List<String> normalized = MarketInput.domesticSymbols(
+                symbols,
+                MAX_SYMBOLS,
+                "리포트는 한 번에 1~20개 종목을 조회할 수 있습니다."
+        );
         return provider.getReports(normalized);
     }
 
     @GetMapping("/{id}/original")
     public ResponseEntity<Void> openOriginal(@PathVariable String id, @RequestParam String symbol) {
-        URI location = provider.resolveOriginal(id, symbol);
+        URI location = provider.resolveOriginal(id, MarketInput.domesticSymbol(symbol));
         return ResponseEntity.status(HttpStatus.FOUND).location(location).build();
     }
 }

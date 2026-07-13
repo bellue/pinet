@@ -2,6 +2,7 @@ package com.pinet.feature.market.provider;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.pinet.common.exception.ExternalApiException;
 import com.pinet.config.NaverFinanceProperties;
 import com.pinet.feature.market.domain.StockQuote;
 import java.time.Duration;
@@ -16,14 +17,10 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 @Component
-@Primary
-@ConditionalOnProperty(name = "pinet.kis.enabled", havingValue = "false", matchIfMissing = true)
 public class NaverFinanceQuoteProvider implements QuoteProvider {
 
     private static final Logger log = LoggerFactory.getLogger(NaverFinanceQuoteProvider.class);
@@ -31,22 +28,16 @@ public class NaverFinanceQuoteProvider implements QuoteProvider {
     private static final long MAX_POLLING_INTERVAL_MS = 70_000;
     private static final long FAILURE_RETRY_INTERVAL_MS = 5_000;
 
-    private final MockQuoteProvider fallbackProvider;
     private final RestClient restClient;
     private final Map<String, StockQuote> cache = new ConcurrentHashMap<>();
     private volatile Instant nextRefreshAt = Instant.EPOCH;
 
     @Autowired
-    public NaverFinanceQuoteProvider(NaverFinanceProperties properties, MockQuoteProvider fallbackProvider) {
-        this(properties, fallbackProvider, RestClient.builder().baseUrl(properties.baseUrl()).build());
+    public NaverFinanceQuoteProvider(NaverFinanceProperties properties) {
+        this(RestClient.builder().baseUrl(properties.baseUrl()).build());
     }
 
-    NaverFinanceQuoteProvider(
-            NaverFinanceProperties properties,
-            MockQuoteProvider fallbackProvider,
-            RestClient restClient
-    ) {
-        this.fallbackProvider = fallbackProvider;
+    NaverFinanceQuoteProvider(RestClient restClient) {
         this.restClient = restClient;
     }
 
@@ -93,16 +84,19 @@ public class NaverFinanceQuoteProvider implements QuoteProvider {
             nextRefreshAt = Instant.now().plusMillis(pollingInterval);
             return quotes;
         } catch (RuntimeException exception) {
-            log.warn("네이버 금융 현재가 조회에 실패해 이전 시세 또는 DEMO 시세를 사용합니다: {}", exception.getMessage());
             nextRefreshAt = Instant.now().plusMillis(FAILURE_RETRY_INTERVAL_MS);
             List<StockQuote> stale = getCachedQuotes(symbols);
-            return stale != null ? stale : symbols.stream().map(fallbackProvider::getQuote).toList();
+            if (stale != null) {
+                log.warn("네이버 금융 현재가 조회에 실패해 이전 시세를 사용합니다: {}", exception.getMessage());
+                return stale;
+            }
+            throw new ExternalApiException("네이버 금융 현재가 요청에 실패했습니다.", exception);
         }
     }
 
     private StockQuote toStockQuote(String symbol, NaverQuote quote) {
         if (quote == null) {
-            return fallbackProvider.getQuote(symbol);
+            throw new ExternalApiException("네이버 금융 응답에 종목 시세가 없습니다: " + symbol);
         }
         long krxPrice = parseLong(quote.currentPrice());
         Instant krxUpdatedAt = parseUpdatedAt(quote.localTradedAt());

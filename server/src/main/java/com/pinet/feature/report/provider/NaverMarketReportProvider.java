@@ -1,5 +1,6 @@
 package com.pinet.feature.report.provider;
 
+import com.pinet.common.exception.ExternalApiException;
 import com.pinet.config.NaverFinanceProperties;
 import com.pinet.feature.report.domain.MarketResearchReport;
 import java.net.URI;
@@ -85,7 +86,7 @@ public class NaverMarketReportProvider {
             return reports;
         } catch (RuntimeException exception) {
             if (current != null) return current.reports();
-            throw exception;
+            throw new ExternalApiException("네이버 시장 리포트 요청에 실패했습니다.", exception);
         }
     }
 

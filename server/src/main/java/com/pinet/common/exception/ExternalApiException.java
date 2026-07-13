@@ -1,4 +1,4 @@
-package com.pinet.common.api;
+package com.pinet.common.exception;
 
 public class ExternalApiException extends RuntimeException {
 

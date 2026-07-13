@@ -1,6 +1,5 @@
 package com.pinet;
 
-import com.pinet.config.KisProperties;
 import com.pinet.config.KrxKindProperties;
 import com.pinet.config.NaverFinanceProperties;
 import com.pinet.config.NasdaqProperties;
@@ -12,7 +11,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @SpringBootApplication
-@EnableConfigurationProperties({KisProperties.class, KrxKindProperties.class, NasdaqProperties.class, NaverFinanceProperties.class, OpenDartProperties.class, SonmulProperties.class, TradingViewProperties.class})
+@EnableConfigurationProperties({KrxKindProperties.class, NasdaqProperties.class, NaverFinanceProperties.class, OpenDartProperties.class, SonmulProperties.class, TradingViewProperties.class})
 public class PinetServerApplication {
 
     public static void main(String[] args) {

@@ -14,11 +14,6 @@ management:
         include: health,info
 
 pinet:
-  kis:
-    enabled: ${KIS_ENABLED:false}
-    app-key: ${KIS_APP_KEY:}
-    app-secret: ${KIS_APP_SECRET:}
-    base-url: ${KIS_BASE_URL:https://openapi.koreainvestment.com:9443}
   naver-finance:
     base-url: ${NAVER_FINANCE_BASE_URL:https://polling.finance.naver.com}
     api-base-url: ${NAVER_FINANCE_API_BASE_URL:https://m.stock.naver.com}

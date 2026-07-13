@@ -2,6 +2,9 @@ package com.pinet.feature.market.provider;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.pinet.common.exception.ExternalApiException;
+import com.pinet.common.exception.ResourceNotFoundException;
+import com.pinet.common.validation.MarketInput;
 import com.pinet.config.NaverFinanceProperties;
 import com.pinet.feature.market.domain.ListedStock;
 import java.time.Duration;
@@ -52,11 +55,7 @@ public class NaverStockCatalogProvider {
         return getCatalog().stream()
                 .filter(stock -> stock.symbol().equals(symbol))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("상장 종목을 찾을 수 없습니다."));
-    }
-
-    public int count() {
-        return getCatalog().size();
+                .orElseThrow(() -> new ResourceNotFoundException("상장 종목을 찾을 수 없습니다."));
     }
 
     public List<ListedStock> getStocks() {
@@ -98,13 +97,13 @@ public class NaverStockCatalogProvider {
         Map<String, ListedStock> stocksBySymbol = new LinkedHashMap<>();
         for (String market : MARKETS) {
             loadMarket(market).stream()
-                    .filter(stock -> stock.itemCode() != null && stock.itemCode().matches("[0-9]{6}"))
+                    .filter(stock -> MarketInput.isDomesticSymbol(stock.itemCode()))
                     .map(this::toListedStock)
                     .forEach(stock -> stocksBySymbol.putIfAbsent(stock.symbol(), stock));
         }
 
         if (stocksBySymbol.isEmpty()) {
-            throw new IllegalStateException("국내 상장종목 목록을 불러오지 못했습니다.");
+            throw new ExternalApiException("국내 상장종목 목록을 불러오지 못했습니다.");
         }
         List<ListedStock> stocks = List.copyOf(new ArrayList<>(stocksBySymbol.values()));
         cache = new CatalogCache(stocks, Instant.now().plus(CACHE_DURATION));
